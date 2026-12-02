@@ -79,7 +79,7 @@ async function carregarConfig() {
     PASTA = true;
     c = await fetch("configuracao.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
     const ajustes = c.ajustes || {};
-    c.materiais = lista.map((t) => ({ largura_cm: 20, espelhar: true, ...t, ...(ajustes[t.id] || {}) }));
+    c.materiais = lista.map((t) => ({ largura_cm: 20, espelhar: false, ...t, ...(ajustes[t.id] || {}) }));
     c.admin = await chaveAdminConfere(new URLSearchParams(location.search).get("admin"));
   } else {
     // versão em pastas (desenvolvimento): lê o catálogo e as fotos da pasta tecidos/
@@ -522,7 +522,7 @@ $("tecido-proprio").addEventListener("change", async (e) => {
   e.target.value = "";
   if (!f) return;
   const larg = prompt("Largura real aproximada da área mostrada na foto do material, em centímetros:", "20");
-  const t = { id: "foto-" + Date.now(), nome: f.name.replace(/\.[^.]+$/, ""), categoria: "Minhas fotos", imagem: await lerImagem(f), largura_cm: Number(String(larg).replace(",", ".")) || 20, espelhar: true };
+  const t = { id: "foto-" + Date.now(), nome: f.name.replace(/\.[^.]+$/, ""), categoria: "Minhas fotos", imagem: await lerImagem(f), largura_cm: Number(String(larg).replace(",", ".")) || 20, espelhar: false };
   estado.fotos.unshift(t);
   await escolherTecido(t);
 });
@@ -649,7 +649,7 @@ function desenharAdminMateriais() {
         id: "m-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
         nome: f.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " "),
         categoria: estado.categoria !== "Todos" && estado.categoria !== "Minhas fotos" ? estado.categoria : "Couro",
-        codigo: "", largura_cm: 20, espelhar: true, imagem: await lerImagem(f),
+        codigo: "", largura_cm: 20, espelhar: false, imagem: await lerImagem(f),
       };
       CFG.materiais.push(ultimo);
     }
@@ -857,7 +857,7 @@ function configParaSalvar(paraAdmin) {
 function configuracaoDoSite() {
   const ajustes = {};
   for (const t of CFG.materiais) {
-    const a = Object.fromEntries(CAMPOS_AJUSTE.filter((k) => t[k] != null && !(k === "largura_cm" && t[k] === 20) && !(k === "espelhar" && t[k] === true) && !(k === "codigo" && !t[k])).map((k) => [k, t[k]]));
+    const a = Object.fromEntries(CAMPOS_AJUSTE.filter((k) => t[k] != null && !(k === "largura_cm" && t[k] === 20) && !(k === "espelhar" && t[k] === false) && !(k === "codigo" && !t[k])).map((k) => [k, t[k]]));
     if (Object.keys(a).length) ajustes[t.id] = a;
   }
   return { padroes: CFG.padroes, partes: CFG.partes, divisoes: CFG.divisoes, ajustes };
