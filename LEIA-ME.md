@@ -91,28 +91,6 @@ geralmente é uma foto corrompida — apague e envie de novo).
 
 ---
 
-## Parte 3 — Ajustes finos (opcional)
-
-Abra o site com a **chave privada de administração** no final do endereço:
-
-`https://SEU-USUARIO.github.io/norte-napas-visualizador/?admin=SUA-CHAVE`
-
-A chave foi entregue separadamente (arquivo `CHAVE-ADMIN-PRIVADA.txt`, que **não** vai para o GitHub).
-Não compartilhe esse link. Sem a chave certa o botão não aparece. E mesmo com o painel aberto, nada muda
-no site sem enviar o arquivo para o GitHub — o que só a conta dona do repositório consegue fazer.
-
-Aparece o botão **⚙ Administrar**:
-
-- **Materiais:** código do produto, largura real da foto em cm (controla o tamanho do desenho no banco),
-  espelhamento, brilho e relevo de cada material.
-- **Banco 3D:** combinação inicial (monte o banco e clique em "Usar a montagem atual como inicial"),
-  nomes das partes, juntar partes, bloquear partes e posição das costuras.
-- **Salvar:** clique em **Baixar configuracao.json** e envie esse arquivo para a **raiz** do repositório
-  (**Add file → Upload files** na página inicial do repositório → **Commit changes**). Ele substitui o antigo
-  e o site atualiza em 1 a 2 minutos.
-
----
-
 ## O que tem no repositório
 
 | Pasta/arquivo | Para que serve | Mexer? |
