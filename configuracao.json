@@ -1,0 +1,128 @@
+{
+  "padroes": {
+    "dianteiro": {
+      "encosto_cabeca": {
+        "material": "tecido-tramado-grafite"
+      },
+      "encosto_centro": {
+        "material": "tecido-tramado-cinza-claro"
+      },
+      "encosto_laterais": {
+        "material": "tecido-tramado-grafite"
+      },
+      "assento_centro": {
+        "material": "tecido-tramado-cinza-claro"
+      },
+      "assento_laterais": {
+        "material": "tecido-tramado-grafite"
+      },
+      "assento_frente": {
+        "material": "tecido-tramado-cinza-claro"
+      }
+    },
+    "traseiro": {
+      "encosto_cabeca": {
+        "material": "tecido-tramado-grafite"
+      },
+      "encosto_centro": {
+        "material": "tecido-tramado-cinza-claro"
+      },
+      "encosto_laterais": {
+        "material": "tecido-tramado-grafite"
+      },
+      "assento_centro": {
+        "material": "tecido-tramado-cinza-claro"
+      },
+      "assento_laterais": {
+        "material": "tecido-tramado-grafite"
+      },
+      "assento_frente": {
+        "material": "tecido-tramado-cinza-claro"
+      }
+    }
+  },
+  "partes": {},
+  "divisoes": {},
+  "ajustes": {
+    "couro-liso-preto": {
+      "codigo": "CL-001",
+      "espelhar": false
+    },
+    "couro-liso-caramelo": {
+      "codigo": "CL-014",
+      "espelhar": false
+    },
+    "couro-liso-bege": {
+      "codigo": "CL-022",
+      "espelhar": false
+    },
+    "couro-liso-vermelho": {
+      "codigo": "CL-031",
+      "espelhar": false
+    },
+    "couro-liso-branco-gelo": {
+      "codigo": "CL-040",
+      "espelhar": false
+    },
+    "couro-perfurado-preto": {
+      "codigo": "CP-002",
+      "largura_cm": 10,
+      "espelhar": false
+    },
+    "couro-perfurado-cinza": {
+      "codigo": "CP-009",
+      "largura_cm": 10,
+      "espelhar": false
+    },
+    "matelasse-losango-preto-e-vermelho": {
+      "codigo": "MT-101",
+      "largura_cm": 24,
+      "espelhar": false
+    },
+    "matelasse-losango-caramelo": {
+      "codigo": "MT-115",
+      "largura_cm": 24,
+      "espelhar": false
+    },
+    "gomos-horizontais-preto": {
+      "codigo": "MT-130",
+      "largura_cm": 30,
+      "espelhar": false
+    },
+    "suede-grafite": {
+      "codigo": "SD-005",
+      "largura_cm": 15,
+      "espelhar": false
+    },
+    "suede-azul-marinho": {
+      "codigo": "SD-012",
+      "largura_cm": 15,
+      "espelhar": false
+    },
+    "tecido-tramado-cinza-claro": {
+      "codigo": "TC-018",
+      "largura_cm": 6,
+      "espelhar": false
+    },
+    "tecido-tramado-grafite": {
+      "codigo": "TC-019",
+      "largura_cm": 6,
+      "espelhar": false
+    },
+    "tecido-tramado-cinza": {
+      "codigo": "TC-020",
+      "largura_cm": 6,
+      "espelhar": false
+    },
+    "tecido-tramado-preto": {
+      "codigo": "TC-021",
+      "largura_cm": 6,
+      "espelhar": false
+    },
+    "courvin-fibra-de-carbono": {
+      "codigo": "CV-300",
+      "largura_cm": 8,
+      "espelhar": false
+    }
+  }
+}

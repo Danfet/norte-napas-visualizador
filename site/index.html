@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Norte Napas — Visualizador de Bancos</title>
+  <meta name="description" content="Norte Napas: escolha os materiais e veja como fica o banco do seu carro em 3D.">
+  <meta name="theme-color" content="#17150f">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Norte Napas — Visualizador de Bancos">
+  <meta property="og:description" content="Escolha os materiais e veja como fica o banco do seu carro em 3D.">
+  <link rel="icon" href="icone.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/build/three.module.js",
+        "three/addons/": "./vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <header class="topo">
+    <div class="marca">
+      <span class="logo" id="logo">◧</span>
+      <div>
+        <h1 id="titulo-loja">Norte Napas</h1>
+        <p id="subtitulo-loja">Visualizador de bancos: escolha os materiais e veja em 3D</p>
+      </div>
+    </div>
+    <div class="acoes-topo">
+      <button class="botao secundario" id="abrir-admin" hidden>⚙ Administrar<span id="aviso-alterado" class="ponto" hidden title="Mudanças não salvas"></span></button>
+      <button class="botao secundario" id="whatsapp" hidden>Enviar pelo WhatsApp</button>
+      <button class="botao" id="baixar">Baixar imagem</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Coluna esquerda: modelo e partes -->
+    <aside class="painel">
+      <h2>Modelo</h2>
+      <div class="modelos" role="tablist">
+        <button class="modelo ativo" data-modelo="dianteiro">
+          <b>Banco dianteiro</b><small>motorista e passageiro</small>
+        </button>
+        <button class="modelo" data-modelo="traseiro">
+          <b>Banco traseiro</b><small>inteiriço, 3 lugares</small>
+        </button>
+      </div>
+
+      <div class="painel-cab" style="margin-top:16px">
+        <h2>Partes</h2>
+        <button class="botao pequeno secundario" id="aplicar-todas" disabled title="Aplica o material selecionado em todas as partes">Material em todas</button>
+      </div>
+      <ul id="lista-partes" class="lista-partes"></ul>
+
+      <section id="controles-parte" class="controles" hidden>
+        <h3 id="titulo-parte">Parte</h3>
+        <label>Escala do material <output id="v-escala">100%</output>
+          <input type="range" id="c-escala" min="25" max="400" value="100"></label>
+        <label>Rotação <output id="v-rotacao">0°</output>
+          <input type="range" id="c-rotacao" min="-90" max="90" value="0"></label>
+        <label>Relevo <output id="v-relevo">100%</output>
+          <input type="range" id="c-relevo" min="0" max="300" value="100"></label>
+        <label>Brilho <output id="v-brilho">50%</output>
+          <input type="range" id="c-brilho" min="0" max="100" value="50"></label>
+      </section>
+    </aside>
+
+    <!-- Centro: visualização 3D -->
+    <section class="palco">
+      <div class="barra-vista">
+        <div class="abas">
+          <button class="aba" data-vista="frente">Frente</button>
+          <button class="aba ativa" data-vista="tresquartos">3/4</button>
+          <button class="aba" data-vista="lado">Lateral</button>
+          <button class="aba" data-vista="tras">Traseira</button>
+        </div>
+        <div class="linha-botoes">
+          <button class="botao pequeno secundario" id="areas" title="Mostra cada parte com uma cor">Mostrar partes</button>
+          <button class="botao pequeno secundario" id="girar">Girar</button>
+        </div>
+      </div>
+      <div id="area-3d" class="area-imagem">
+        <div id="carregando" class="vazio"><img id="logo-carregando" class="logo-carregando" alt="" hidden><div class="vazio-icone"></div><p>Carregando visualização 3D…</p></div>
+      </div>
+      <div id="status" class="status">Clique em uma parte do banco (ou na lista) e depois em um material. Arraste para girar, role para aproximar.</div>    </section>
+
+    <!-- Direita: materiais -->
+    <aside class="painel">
+      <div class="painel-cab">
+        <h2>Materiais</h2>
+        <label class="botao pequeno secundario" id="botao-foto" title="Testar com uma foto de material">
+          <input type="file" id="tecido-proprio" accept="image/*" hidden>+ Foto
+        </label>
+      </div>
+      <div id="categorias" class="categorias"></div>
+      <div id="grade-tecidos" class="grade-tecidos"></div>
+    </aside>
+  </main>
+  <footer id="rodape" class="rodape" hidden></footer>
+
+  <!-- Administração da loja (só aparece no arquivo da loja) -->
+  <aside id="admin" class="admin" hidden>
+    <div class="admin-topo">
+      <h2>Administração</h2>
+      <button class="botao pequeno secundario" id="fechar-admin" title="Fechar">✕</button>
+    </div>
+    <nav class="admin-abas">
+      <button data-aba="materiais">Materiais</button>
+      <button data-aba="banco">Banco 3D</button>
+      <button data-aba="salvar">Salvar</button>
+    </nav>
+    <section class="admin-secao" data-aba="materiais"></section>
+    <section class="admin-secao" data-aba="banco"></section>
+    <section class="admin-secao" data-aba="salvar"></section>
+    <datalist id="lista-categorias"></datalist>
+  </aside>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
