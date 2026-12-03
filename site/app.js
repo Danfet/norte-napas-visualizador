@@ -7,10 +7,18 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { bancoDianteiro, bancoTraseiro } from "./modelos.js";
 import { carregarConjunto, bancoDianteiroGLB, bancoTraseiroGLB, DIVISOES_PADRAO } from "./modelo-glb.js";
+import { carregarExtra, bancoRecaro, bancoFiat500 } from "./modelo-extra.js";
 
 // Modelo importado (GLB). No arquivo único ele vem embutido; se não carregar, usa os modelos gerados por código.
 const ARQUIVO_MODELO = window.__GLB || "modelos/car_seat.glb";
 let conjuntoGLB = null;
+// outros bancos importados: só são baixados quando o cliente escolhe o modelo
+const EXTRAS = {
+  recaro: { arquivo: window.__GLB_RECARO || "modelos/recaro_speed.glb", montar: bancoRecaro },
+  fiat500: { arquivo: window.__GLB_FIAT500 || "modelos/fiat_500.glb", montar: bancoFiat500 },
+};
+const dadosExtra = {};
+const DICA_STATUS = document.getElementById("status")?.textContent || "";
 
 const TIPOS = {
   encosto_cabeca:   { nome: "Apoio de cabeça",      cor: "#e6194b" },
@@ -21,8 +29,10 @@ const TIPOS = {
   assento_frente:   { nome: "Frente do assento",    cor: "#46c3c8" },
   detalhes:         { nome: "Vivos / costuras",     cor: "#f032e6" },
   costas:           { nome: "Traseira do encosto",  cor: "#9a6324" },
+  encosto_externo:  { nome: "Lateral externa do encosto", cor: "#bfef45" },
+  assento_externo:  { nome: "Lateral externa do assento", cor: "#808000" },
 };
-const NOME_MODELO = { dianteiro: "Banco dianteiro", traseiro: "Banco traseiro" };
+const NOME_MODELO = { dianteiro: "Banco dianteiro", traseiro: "Banco traseiro", recaro: "Recaro Speed", fiat500: "Fiat 500 Abarth" };
 
 // Aparência padrão por categoria de material (cada material pode ter brilho/relevo próprios)
 const ACABAMENTO = {
@@ -168,9 +178,16 @@ async function carregarConfig() {
   c.partes ||= {};
   c.divisoes ||= {};
   c.padroes ||= {};
-  for (const modelo of ["dianteiro", "traseiro"]) {
+  // partes que não existem no banco dianteiro seguem a parte mais parecida dele
+  const PARECIDA = { encosto_externo: "encosto_laterais", assento_externo: "assento_laterais", costas: "encosto_laterais" };
+  for (const modelo of Object.keys(NOME_MODELO)) {
     if (c.padroes[modelo]) continue;
-    c.padroes[modelo] = Object.fromEntries(Object.keys(TIPOS).map((id) => [id, { material: INICIAL[id] || "tecido-grafite" }]));
+    // bancos importados sem combinação própria começam com a combinação do banco dianteiro
+    const base = EXTRAS[modelo] ? c.padroes.dianteiro : null;
+    c.padroes[modelo] = Object.fromEntries(Object.keys(TIPOS).map((id) => {
+      const p = base && (base[id] || base[PARECIDA[id]] || base.encosto_laterais);
+      return [id, p ? { ...p } : { material: INICIAL[id] || "tecido-grafite" }];
+    }));
   }
   return c;
 }
@@ -272,7 +289,7 @@ function construir(nome) {
     return (partes[k] ||= velhas[k] || novaConfig(k)).material;
   };
   const mats = { plastico, plasticoFosco, metal, vermelho, parte };
-  const m = conjuntoGLB
+  const m = EXTRAS[nome] ? EXTRAS[nome].montar(dadosExtra[nome], mats) : conjuntoGLB
     ? (nome === "dianteiro" ? bancoDianteiroGLB : bancoTraseiroGLB)(conjuntoGLB, mats, CFG.divisoes[nome])
     : (nome === "dianteiro" ? bancoDianteiro : bancoTraseiro)(mats);
   m.malhas = [];
@@ -413,6 +430,13 @@ controles.addEventListener("start", () => { animCam = null; });
 let pronto = false; // só troca de modelo depois que o arquivo 3D terminou de carregar
 function trocarModelo(nome, manterCamera = false, redesenharAdmin = true) {
   if (!pronto) return;
+  if (EXTRAS[nome] && !dadosExtra[nome]) {
+    status("Carregando o modelo 3D…");
+    carregarExtra(EXTRAS[nome].arquivo)
+      .then((d) => { dadosExtra[nome] = d; status(DICA_STATUS); trocarModelo(nome, manterCamera, redesenharAdmin); })
+      .catch((e) => { console.error(e); status("Não consegui abrir este modelo 3D.", true); });
+    return;
+  }
   estado.modelo = nome;
   for (const [k, m] of Object.entries(estado.modelos)) m.raiz.visible = k === nome;
   construir(nome).raiz.visible = true;
@@ -1047,7 +1071,7 @@ function desenharAdminBanco() {
   s.append(botao(estado.areas ? "Esconder cores das partes" : "Mostrar cada parte com uma cor", () => { estado.areas = !estado.areas; aplicarModoAreas(); desenharAdminBanco(); }));
 
   // divisões
-  if (conjuntoGLB) {
+  if (conjuntoGLB && DIVISOES_INFO[nome]) {
     s.insertAdjacentHTML("beforeend", `<h3>Divisões da frente do assento</h3><p class="dica">Move as linhas que separam a “Frente do assento” das laterais, em centímetros. Use “Mostrar cada parte com uma cor” para ver melhor.</p>`);
     const div = (CFG.divisoes[nome] ||= {});
     for (const [k, rotulo, min, max] of DIVISOES_INFO[nome]) {
