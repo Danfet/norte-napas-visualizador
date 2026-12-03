@@ -126,6 +126,201 @@
     },
     "uruguai-amarelo": {
       "largura_cm": 30
+    },
+    "courvin-liso-preto": {
+      "largura_cm": 30
+    },
+    "courvin-liso-grafite": {
+      "largura_cm": 30
+    },
+    "courvin-liso-cinza-chumbo": {
+      "largura_cm": 30
+    },
+    "courvin-liso-cinza": {
+      "largura_cm": 30
+    },
+    "courvin-liso-cinza-claro": {
+      "largura_cm": 30
+    },
+    "courvin-liso-branco": {
+      "largura_cm": 30
+    },
+    "courvin-liso-branco-gelo": {
+      "largura_cm": 30
+    },
+    "courvin-liso-bege": {
+      "largura_cm": 30
+    },
+    "courvin-liso-areia": {
+      "largura_cm": 30
+    },
+    "courvin-liso-caqui": {
+      "largura_cm": 30
+    },
+    "courvin-liso-caramelo": {
+      "largura_cm": 30
+    },
+    "courvin-liso-conhaque": {
+      "largura_cm": 30
+    },
+    "courvin-liso-tabaco": {
+      "largura_cm": 30
+    },
+    "courvin-liso-marrom-cafe": {
+      "largura_cm": 30
+    },
+    "courvin-liso-vinho": {
+      "largura_cm": 30
+    },
+    "courvin-liso-vermelho": {
+      "largura_cm": 30
+    },
+    "courvin-liso-laranja": {
+      "largura_cm": 30
+    },
+    "courvin-liso-azul-marinho": {
+      "largura_cm": 30
+    },
+    "courvin-liso-azul-royal": {
+      "largura_cm": 30
+    },
+    "courvin-liso-azul-petroleo": {
+      "largura_cm": 30
+    },
+    "courvin-liso-verde-musgo": {
+      "largura_cm": 30
+    },
+    "courvin-liso-verde-bandeira": {
+      "largura_cm": 30
+    },
+    "tecido-tramado-cinza-chumbo": {
+      "largura_cm": 6
+    },
+    "tecido-tramado-bege": {
+      "largura_cm": 6
+    },
+    "tecido-tramado-areia": {
+      "largura_cm": 6
+    },
+    "tecido-tramado-marrom-cafe": {
+      "largura_cm": 6
+    },
+    "tecido-tramado-vinho": {
+      "largura_cm": 6
+    },
+    "tecido-tramado-vermelho": {
+      "largura_cm": 6
+    },
+    "tecido-tramado-azul-marinho": {
+      "largura_cm": 6
+    },
+    "tecido-tramado-azul-royal": {
+      "largura_cm": 6
+    },
+    "tecido-tramado-verde-musgo": {
+      "largura_cm": 6
+    },
+    "suede-preto": {
+      "largura_cm": 15
+    },
+    "suede-cinza": {
+      "largura_cm": 15
+    },
+    "suede-bege": {
+      "largura_cm": 15
+    },
+    "suede-areia": {
+      "largura_cm": 15
+    },
+    "suede-caramelo": {
+      "largura_cm": 15
+    },
+    "suede-marrom-cafe": {
+      "largura_cm": 15
+    },
+    "suede-vinho": {
+      "largura_cm": 15
+    },
+    "suede-vermelho": {
+      "largura_cm": 15
+    },
+    "suede-verde-musgo": {
+      "largura_cm": 15
+    },
+    "matelasse-losango-preto": {
+      "largura_cm": 24
+    },
+    "matelasse-losango-grafite": {
+      "largura_cm": 24
+    },
+    "matelasse-losango-cinza": {
+      "largura_cm": 24
+    },
+    "matelasse-losango-bege": {
+      "largura_cm": 24
+    },
+    "matelasse-losango-marrom-cafe": {
+      "largura_cm": 24
+    },
+    "matelasse-losango-vinho": {
+      "largura_cm": 24
+    },
+    "matelasse-losango-vermelho": {
+      "largura_cm": 24
+    },
+    "matelasse-losango-azul-marinho": {
+      "largura_cm": 24
+    },
+    "matelasse-losango-branco-gelo": {
+      "largura_cm": 24
+    },
+    "gomos-horizontais-grafite": {
+      "largura_cm": 30
+    },
+    "gomos-horizontais-cinza": {
+      "largura_cm": 30
+    },
+    "gomos-horizontais-bege": {
+      "largura_cm": 30
+    },
+    "gomos-horizontais-caramelo": {
+      "largura_cm": 30
+    },
+    "gomos-horizontais-marrom-cafe": {
+      "largura_cm": 30
+    },
+    "gomos-horizontais-vinho": {
+      "largura_cm": 30
+    },
+    "gomos-horizontais-vermelho": {
+      "largura_cm": 30
+    },
+    "gomos-horizontais-azul-marinho": {
+      "largura_cm": 30
+    },
+    "couro-perfurado-grafite": {
+      "largura_cm": 10
+    },
+    "couro-perfurado-bege": {
+      "largura_cm": 10
+    },
+    "couro-perfurado-caramelo": {
+      "largura_cm": 10
+    },
+    "couro-perfurado-marrom-cafe": {
+      "largura_cm": 10
+    },
+    "couro-perfurado-vinho": {
+      "largura_cm": 10
+    },
+    "couro-perfurado-vermelho": {
+      "largura_cm": 10
+    },
+    "couro-perfurado-azul-marinho": {
+      "largura_cm": 10
+    },
+    "couro-perfurado-branco-gelo": {
+      "largura_cm": 10
     }
   }
 }
