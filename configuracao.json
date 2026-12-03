@@ -429,6 +429,39 @@
     },
     "courvin-matelasse-branco-gelo-linha-cinza": {
       "largura_cm": 20
+    },
+    "tecido-xadrez-preto-e-azul": {
+      "largura_cm": 22
+    },
+    "tecido-xadrez-preto-e-vermelho": {
+      "largura_cm": 22
+    },
+    "tecido-xadrez-preto-e-verde": {
+      "largura_cm": 22
+    },
+    "tecido-xadrez-preto-e-amarelo": {
+      "largura_cm": 22
+    },
+    "tecido-xadrez-preto-e-laranja": {
+      "largura_cm": 22
+    },
+    "tecido-xadrez-preto-e-roxo": {
+      "largura_cm": 22
+    },
+    "tecido-xadrez-preto-e-branco": {
+      "largura_cm": 22
+    },
+    "tecido-xadrez-grafite-e-azul": {
+      "largura_cm": 22
+    },
+    "tecido-xadrez-grafite-e-vermelho": {
+      "largura_cm": 22
+    },
+    "tecido-xadrez-grafite-e-verde": {
+      "largura_cm": 22
+    },
+    "tecido-xadrez-grafite-e-amarelo": {
+      "largura_cm": 22
     }
   }
 }
