@@ -321,6 +321,114 @@
     },
     "couro-perfurado-branco-gelo": {
       "largura_cm": 10
+    },
+    "courvin-matelasse-preto-linha-vermelha": {
+      "largura_cm": 20
+    },
+    "courvin-matelasse-preto-linha-branca": {
+      "largura_cm": 20
+    },
+    "courvin-matelasse-preto-linha-bege": {
+      "largura_cm": 20
+    },
+    "courvin-matelasse-preto-linha-cinza": {
+      "largura_cm": 20
+    },
+    "courvin-matelasse-preto-linha-amarela": {
+      "largura_cm": 20
+    },
+    "courvin-matelasse-preto-linha-azul": {
+      "largura_cm": 20
+    },
+    "courvin-matelasse-preto-linha-laranja": {
+      "largura_cm": 20
+    },
+    "courvin-matelasse-grafite-linha-vermelha": {
+      "largura_cm": 20
+    },
+    "courvin-matelasse-grafite-linha-branca": {
+      "largura_cm": 20
+    },
+    "courvin-matelasse-grafite-linha-bege": {
+      "largura_cm": 20
+    },
+    "courvin-matelasse-grafite-linha-amarela": {
+      "largura_cm": 20
+    },
+    "courvin-matelasse-cinza-linha-bege": {
+      "largura_cm": 20
+    },
+    "courvin-matelasse-cinza-linha-preta": {
+      "largura_cm": 20
+    },
+    "courvin-matelasse-cinza-linha-branca": {
+      "largura_cm": 20
+    },
+    "courvin-matelasse-cinza-linha-vermelha": {
+      "largura_cm": 20
+    },
+    "courvin-matelasse-bege-linha-marrom": {
+      "largura_cm": 20
+    },
+    "courvin-matelasse-bege-linha-preta": {
+      "largura_cm": 20
+    },
+    "courvin-matelasse-bege-linha-vermelha": {
+      "largura_cm": 20
+    },
+    "courvin-matelasse-caramelo-linha-bege": {
+      "largura_cm": 20
+    },
+    "courvin-matelasse-caramelo-linha-preta": {
+      "largura_cm": 20
+    },
+    "courvin-matelasse-caramelo-linha-branca": {
+      "largura_cm": 20
+    },
+    "courvin-matelasse-marrom-cafe-linha-bege": {
+      "largura_cm": 20
+    },
+    "courvin-matelasse-marrom-cafe-linha-caramelo": {
+      "largura_cm": 20
+    },
+    "courvin-matelasse-marrom-cafe-linha-branca": {
+      "largura_cm": 20
+    },
+    "courvin-matelasse-vinho-linha-bege": {
+      "largura_cm": 20
+    },
+    "courvin-matelasse-vinho-linha-branca": {
+      "largura_cm": 20
+    },
+    "courvin-matelasse-vinho-linha-preta": {
+      "largura_cm": 20
+    },
+    "courvin-matelasse-vermelho-linha-preta": {
+      "largura_cm": 20
+    },
+    "courvin-matelasse-vermelho-linha-branca": {
+      "largura_cm": 20
+    },
+    "courvin-matelasse-azul-marinho-linha-branca": {
+      "largura_cm": 20
+    },
+    "courvin-matelasse-azul-marinho-linha-bege": {
+      "largura_cm": 20
+    },
+    "courvin-matelasse-azul-marinho-linha-vermelha": {
+      "largura_cm": 20
+    },
+    "courvin-matelasse-branco-gelo-linha-preta": {
+      "largura_cm": 20
+    },
+    "courvin-matelasse-branco-gelo-linha-vermelha": {
+      "largura_cm": 20
+    },
+    "courvin-matelasse-branco-gelo-linha-bege": {
+      "largura_cm": 20
+    },
+    "courvin-matelasse-branco-gelo-linha-cinza": {
+      "largura_cm": 20
     }
   }
 }
