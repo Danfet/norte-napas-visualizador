@@ -123,6 +123,9 @@
       "codigo": "CV-300",
       "largura_cm": 8,
       "espelhar": false
+    },
+    "uruguai-amarelo": {
+      "largura_cm": 30
     }
   }
 }
