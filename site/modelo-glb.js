@@ -277,15 +277,34 @@ export function bancoDianteiroGLB(dados, mats, div = {}) {
   // (x 14,9 e 50,8), medidas no arquivo. A almofada é cortada nessas linhas para a divisão seguir a costura.
   const FRENTE = { ...DIVISOES_PADRAO.dianteiro, ...div };
   const ehAlmofada = (p) => ehAssento(p) && p.n > 2000;
+  // borda interna do vivo das laterais do encosto (|x| no arquivo, a partir do centro do banco)
+  const VIVO = 13.4;
+  const ehMioloEncosto = (p) => !ehAssento(p) && !tocaBorda(p) && p.max[1] < 90 && p.larg > 3;
   return criarMalha(dados, mats, {
     deslocar: [-X0, -CHAO, 0],
     cortes: [
+      { peca: ehMioloEncosto, eixo: 0, valor: X0 - VIVO },
+      { peca: ehMioloEncosto, eixo: 0, valor: X0 + VIVO },
       { peca: ehAlmofada, eixo: 0, valor: FRENTE.esq },
       { peca: ehAlmofada, eixo: 0, valor: FRENTE.dir },
       { peca: ehAlmofada, eixo: 1, valor: FRENTE.topo },
     ],
     filtroPeca: (p) => p.cx > 0 && p.max[2] > -48,
-    classificar: ({ p, n, c, azul }) => {
+    classificar: (info) => {
+      const { p, c } = info;
+      // fileiras de tirinhas finas sobre o miolo (costuras decorativas): passavam da costura e
+      // apareciam como risquinhos e fendas escuras
+      if (p.n <= 12 && !ehAssento(p)) return null;
+      // vivo (cordão) que contorna o miolo do encosto: fica com as laterais, como a costura
+      if (!ehAssento(p) && p.larg < 3 && p.max[1] - p.min[1] > 30 && Math.abs(Math.abs(p.cx - X0) - 13.4) < 1.5) return "encosto_laterais";
+      const parte = classificarDianteiro(info);
+      // a aba do miolo que passa por baixo do vivo não pode aparecer do lado de fora da costura
+      if (parte?.startsWith("encosto_centro") && Math.abs(c.x - X0) > VIVO && c.y < 76) return "encosto_laterais";
+      return parte;
+    },
+  });
+  function classificarDianteiro({ p, n, c, azul }) {
+    {
       if (p.min[1] >= 105.5 && p.n > 100) return "encosto_cabeca";
       if (ehHaste(p, 103, 107)) return "metal"; // guias das hastes no topo do encosto
       if (ehDecoracao(p, tocaBorda(p))) {
@@ -303,8 +322,8 @@ export function bancoDianteiroGLB(dados, mats, div = {}) {
       if (n.z < -0.45) return "encosto_laterais"; // traseira do encosto: mesma parte das laterais
       if (tocaBorda(p) || p.min[1] >= 95) return "encosto_laterais"; // tiras no topo da aba, acima do miolo
       return "encosto_centro=";
-    },
-  });
+    }
+  }
 }
 
 // ---------- Banco traseiro (inteiriço, 3 lugares) ----------
