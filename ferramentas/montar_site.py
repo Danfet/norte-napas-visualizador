@@ -73,7 +73,7 @@ def main():
         except Exception as e:  # foto corrompida ou formato estranho: pula e avisa
             avisos.append(f"Não consegui abrir {rel}: {e}")
             continue
-        materiais.append({"id": ident, "nome": nome, "categoria": categoria, "imagem": f"materiais/{arquivo}"})
+        materiais.append({"id": ident, "nome": nome, "categoria": categoria, "imagem": f"materiais/{arquivo}", "arquivo": rel.as_posix()})
 
     pos = {c: i for i, c in enumerate(ORDEM_CATEGORIAS)}
     materiais.sort(key=lambda m: (pos.get(m["categoria"], len(pos)), chave_ordem(m["categoria"]), chave_ordem(m["nome"])))

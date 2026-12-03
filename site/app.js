@@ -68,6 +68,81 @@ async function chaveAdminConfere(chave) {
 }
 let alterado = false;    // há mudanças da administração ainda não salvas
 
+// ---------- GitHub (site publicado) ----------
+// O dono conecta o site ao repositório com um token do GitHub (só dele, só para este repositório).
+// O token fica guardado apenas no navegador do aparelho dele; sem token ninguém consegue gravar nada.
+const API_GITHUB = window.__API_GITHUB || "https://api.github.com";
+const REPO = location.hostname.endsWith(".github.io")
+  ? `${location.hostname.split(".")[0]}/${location.pathname.split("/").filter(Boolean)[0]}`
+  : "Danfet/norte-napas-visualizador";
+const CHAVE_TOKEN = "norte-napas-token-github";
+const gh = { token: null, login: null };
+try { gh.token = localStorage.getItem(CHAVE_TOKEN); } catch {}
+
+async function apiGitHub(metodo, caminho, corpo, token = gh.token) {
+  const r = await fetch(`${API_GITHUB}${caminho}`, {
+    method: metodo,
+    cache: "no-store",
+    headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${token}`, ...(corpo ? { "Content-Type": "application/json" } : {}) },
+    body: corpo ? JSON.stringify(corpo) : undefined,
+  });
+  if (r.status === 404 && metodo === "GET") return null;
+  const dados = r.status === 204 ? null : await r.json().catch(() => null);
+  if (!r.ok) {
+    const e = new Error(dados?.message || `GitHub respondeu ${r.status}`);
+    e.status = r.status;
+    throw e;
+  }
+  return dados;
+}
+const caminhoApi = (arquivo) => `/repos/${REPO}/contents/${arquivo.split("/").map(encodeURIComponent).join("/")}`;
+const paraBase64 = (bytes) => { let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); };
+const deBase64 = (b64) => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g, "")), (c) => c.charCodeAt(0)));
+
+async function conectarGitHub(token) {
+  const repo = await apiGitHub("GET", `/repos/${REPO}`, null, token);
+  if (!repo) throw new Error("Esse token não tem acesso ao repositório " + REPO + ".");
+  if (!repo.permissions?.push) throw new Error("Esse token só pode ler. Crie-o com permissão Contents: Read and write.");
+  const eu = await apiGitHub("GET", "/user", null, token).catch(() => null);
+  gh.token = token; gh.login = eu?.login || REPO.split("/")[0];
+  try { localStorage.setItem(CHAVE_TOKEN, token); } catch {}
+}
+function desconectarGitHub() {
+  gh.token = gh.login = null;
+  try { localStorage.removeItem(CHAVE_TOKEN); } catch {}
+}
+
+// mesmo nome/identificador que ferramentas/montar_site.py gera a partir do nome do arquivo
+const limparNome = (s) => String(s || "").replace(/_/g, " ").replace(/\s+/g, " ").trim();
+const slugMaterial = (s) => s.normalize("NFD").replace(/[^\x00-\x7f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "material";
+const NOME_PROIBIDO = /[\/\\:*?"<>|]/;
+
+// lê configuracao.json do repositório, aplica a mudança e grava de volta
+async function mudarConfiguracaoRemota(mudar, mensagem) {
+  const atual = await apiGitHub("GET", caminhoApi("configuracao.json"));
+  const conf = atual ? JSON.parse(deBase64(atual.content)) : {};
+  mudar(conf);
+  await apiGitHub("PUT", caminhoApi("configuracao.json"), {
+    message: mensagem,
+    content: paraBase64(new TextEncoder().encode(JSON.stringify(conf, null, 2) + "\n")),
+    ...(atual ? { sha: atual.sha } : {}),
+  });
+}
+
+// acompanha o site publicado até a mudança aparecer (o GitHub leva 1–2 min para publicar)
+let acompanhamento = 0;
+function acompanharPublicacao(pronto, aoTerminar) {
+  const meu = ++acompanhamento, inicio = Date.now();
+  const tentar = async () => {
+    if (meu !== acompanhamento) return;
+    const lista = await fetch(`materiais.json?t=${Date.now()}`, { cache: "no-store" }).then((r) => r.json()).catch(() => null);
+    if (lista && pronto(lista)) return aoTerminar(true);
+    if (Date.now() - inicio > 6 * 60e3) return aoTerminar(false);
+    setTimeout(tentar, 15e3);
+  };
+  setTimeout(tentar, 20e3);
+}
+
 async function carregarConfig() {
   const el = $("config");
   let c;
@@ -81,6 +156,7 @@ async function carregarConfig() {
     const ajustes = c.ajustes || {};
     c.materiais = lista.map((t) => ({ largura_cm: 20, espelhar: false, ...t, ...(ajustes[t.id] || {}) }));
     c.admin = await chaveAdminConfere(new URLSearchParams(location.search).get("admin"));
+    if (c.admin && gh.token) await conectarGitHub(gh.token).catch((e) => { if (e.status === 401) desconectarGitHub(); else gh.login = REPO.split("/")[0]; });
   } else {
     // versão em pastas (desenvolvimento): lê o catálogo e as fotos da pasta tecidos/
     const tec = await fetch("tecidos/catalogo.json", { cache: "no-cache" }).then((r) => r.json());
@@ -641,7 +717,7 @@ function materialMudou(t, { imagem = false, acabamentoMudou = false } = {}) {
 function desenharAdminMateriais() {
   const s = painel.querySelector('[data-aba="materiais"].admin-secao');
   s.innerHTML = "";
-  if (PASTA) s.insertAdjacentHTML("beforeend", `<p class="dica">Para <b>incluir</b> ou <b>excluir</b> materiais, envie ou apague as fotos na pasta <b>materiais</b> do GitHub (o nome do arquivo vira o nome do material e a subpasta vira a categoria). Aqui você ajusta código, tamanho, brilho e relevo de cada um.</p>`);
+  if (PASTA) s.append(caixaGitHub());
   else s.append(botao("+ Adicionar materiais (fotos)", () => escolherArquivo("image/*", true, async (arqs) => {
     let ultimo = null;
     for (const f of arqs) {
@@ -675,6 +751,153 @@ function desenharAdminMateriais() {
     ul.append(li);
   });
   s.append(ul);
+}
+
+// ---- Materiais no site publicado (GitHub) ----
+const novo = { aberto: false, arquivo: null, imagem: null, nome: "", categoria: "", codigo: "", largura_cm: 20, enviando: false, aviso: "" };
+
+function caixaGitHub() {
+  const caixa = document.createElement("div");
+  caixa.className = "caixa-github";
+  if (!gh.token) {
+    caixa.innerHTML = `
+      <p class="dica"><b>Incluir e excluir materiais por aqui:</b> conecte este aparelho ao GitHub com o token do dono da loja.
+      Basta fazer uma vez em cada aparelho. Sem o token ninguém consegue alterar o site.</p>`;
+    const token = document.createElement("input");
+    token.type = "password"; token.placeholder = "Cole o token (github_pat_...)"; token.autocomplete = "off"; token.spellcheck = false;
+    const msg = document.createElement("p");
+    msg.className = "alerta"; msg.hidden = true;
+    const b = botao("Conectar", async () => {
+      if (!token.value.trim()) return token.focus();
+      b.disabled = true; b.textContent = "Conectando…";
+      try { await conectarGitHub(token.value.trim()); desenharAdminMateriais(); desenharAdminSalvar(); }
+      catch (e) { msg.hidden = false; msg.textContent = e.status === 401 ? "Token inválido ou vencido." : e.message; b.disabled = false; b.textContent = "Conectar"; }
+    }, "");
+    caixa.append(campo("Token do GitHub", token), msg, b);
+    caixa.insertAdjacentHTML("beforeend", `<p class="dica">Sem conectar, dá para incluir ou excluir fotos direto na pasta <b>materiais</b> do GitHub.</p>`);
+    return caixa;
+  }
+  const topo = document.createElement("div");
+  topo.className = "linha-botoes";
+  topo.innerHTML = `<span class="conectado">● Conectado ao GitHub (${esc(gh.login || "")})</span>`;
+  topo.append(botao("Desconectar", () => { if (confirm("Desconectar este aparelho? Para incluir materiais de novo será preciso colar o token.")) { desconectarGitHub(); desenharAdminMateriais(); desenharAdminSalvar(); } }));
+  caixa.append(topo);
+  if (novo.aviso) caixa.insertAdjacentHTML("beforeend", `<p class="dica aviso-publicacao">${novo.aviso}</p>`);
+  if (!novo.aberto) {
+    caixa.append(botao("+ Adicionar material", () => { Object.assign(novo, { aberto: true, arquivo: null, imagem: null, nome: "", codigo: "", largura_cm: 20, categoria: estado.categoria !== "Todos" && estado.categoria !== "Minhas fotos" ? estado.categoria : "" }); desenharAdminMateriais(); }, ""));
+    caixa.insertAdjacentHTML("beforeend", `<p class="dica">Clique num material da lista para ajustar ou excluir.</p>`);
+    return caixa;
+  }
+  caixa.append(formularioNovoMaterial());
+  return caixa;
+}
+
+// campo do formulário de material novo (não conta como mudança da configuração)
+function entradaNovo(chave, { tipo = "text", ...attrs } = {}) {
+  const el = document.createElement("input");
+  el.type = tipo;
+  Object.assign(el, attrs);
+  el.value = novo[chave] ?? "";
+  el.addEventListener("input", () => { novo[chave] = el.value; });
+  return el;
+}
+
+function formularioNovoMaterial() {
+  const f = document.createElement("div");
+  f.className = "mat-form novo-material";
+  f.insertAdjacentHTML("beforeend", `<h3>Novo material</h3>`);
+  const previa = document.createElement("div");
+  previa.className = "previa-foto";
+  previa.innerHTML = novo.imagem ? `<img src="${novo.imagem}" alt="">` : `<span>Nenhuma foto escolhida</span>`;
+  previa.onclick = () => escolher();
+  const escolher = () => escolherArquivo("image/*", false, async ([arq]) => {
+    if (!arq) return;
+    novo.arquivo = arq;
+    novo.imagem = await lerImagem(arq, 1600);
+    if (!novo.nome) novo.nome = limparNome(arq.name.replace(/\.[^.]+$/, "").replace(/-/g, " "));
+    desenharAdminMateriais();
+  });
+  f.append(previa, botao(novo.imagem ? "Trocar foto" : "Escolher foto", escolher, novo.imagem ? "secundario" : ""));
+  const nome = entradaNovo("nome", { placeholder: "Ex.: Couro liso preto" });
+  const cat = entradaNovo("categoria", { placeholder: "Ex.: Couro" });
+  cat.setAttribute("list", "lista-categorias");
+  f.append(
+    campo("Nome do material", nome, "É o nome que o cliente vê."),
+    campo("Categoria", cat, "Escolha da lista ou escreva uma nova."),
+    campo("Código (opcional)", entradaNovo("codigo", { placeholder: "Ex.: CL-014" })),
+    campo("Largura real da foto (cm)", entradaNovo("largura_cm", { tipo: "number", min: 1, max: 500, step: 0.5 }), "Quantos centímetros do material a foto mostra de um lado ao outro."),
+  );
+  const msg = document.createElement("p");
+  msg.className = "alerta"; msg.hidden = true;
+  const acoes = document.createElement("div");
+  acoes.className = "linha-botoes";
+  const salvar = botao(novo.enviando ? "Enviando…" : "Salvar no site", () => enviarNovoMaterial(msg, salvar), "");
+  salvar.disabled = novo.enviando;
+  acoes.append(salvar, botao("Cancelar", () => { novo.aberto = false; desenharAdminMateriais(); }));
+  f.append(msg, acoes);
+  return f;
+}
+
+async function enviarNovoMaterial(msg, b) {
+  const erro = (t) => { msg.hidden = false; msg.textContent = t; };
+  const nome = limparNome(novo.nome), categoria = limparNome(novo.categoria) || "Outros";
+  if (!novo.imagem) return erro("Escolha a foto do material.");
+  if (!nome) return erro("Escreva o nome do material.");
+  if (NOME_PROIBIDO.test(nome) || NOME_PROIBIDO.test(categoria)) return erro('Nome e categoria não podem ter / \\ : * ? " < > |');
+  const id = slugMaterial(nome);
+  const repetido = CFG.materiais.find((t) => t.id === id || slugMaterial(t.nome) === id);
+  if (repetido) return erro(`Já existe um material com esse nome: “${repetido.nome}” (${repetido.categoria}).`);
+  const arquivo = `${categoria}/${nome}.jpg`;
+  novo.enviando = true; b.disabled = true; b.textContent = "Enviando…";
+  try {
+    const bytes = Uint8Array.from(atob(novo.imagem.split(",")[1]), (c) => c.charCodeAt(0));
+    await apiGitHub("PUT", caminhoApi("materiais/" + arquivo), { message: `Novo material: ${nome}`, content: paraBase64(bytes) });
+    const largura = Number(novo.largura_cm) || 20, codigo = novo.codigo.trim();
+    if (codigo || largura !== 20) {
+      await mudarConfiguracaoRemota((c) => {
+        c.ajustes ||= {};
+        c.ajustes[id] = { ...(c.ajustes[id] || {}), ...(codigo ? { codigo } : {}), ...(largura !== 20 ? { largura_cm: largura } : {}) };
+      }, `Ajustes do material: ${nome}`);
+    }
+    // já aparece aqui; para os clientes aparece quando o GitHub terminar de publicar
+    const t = { id, nome, categoria, codigo, largura_cm: largura, espelhar: false, imagem: novo.imagem, arquivo };
+    CFG.materiais.push(t);
+    Object.assign(novo, { aberto: false, enviando: false, imagem: null, arquivo: null, aviso: `✔ “${esc(nome)}” foi salvo. Publicando para os clientes (1 a 2 minutos)…` });
+    admin.aberto = null;
+    desenharCatalogo(); desenharAdminMateriais();
+    acompanharPublicacao((lista) => lista.some((m) => m.id === id), (ok) => {
+      novo.aviso = ok ? `✔ “${esc(nome)}” já está no site para todos os clientes.` : `“${esc(nome)}” foi salvo, mas a publicação está demorando. Confira a aba Actions do GitHub.`;
+      desenharAdminMateriais();
+    });
+  } catch (e) {
+    novo.enviando = false; b.disabled = false; b.textContent = "Salvar no site";
+    erro(e.status === 401 ? "O token venceu ou foi apagado. Desconecte e conecte de novo com um token novo." : e.status === 422 ? "Já existe uma foto com esse nome nessa categoria no GitHub." : "Não consegui salvar: " + e.message);
+  }
+}
+
+async function excluirDoSite(t, b) {
+  if (!confirm(`Excluir “${t.nome}” do site? Ele some para todos os clientes em 1 a 2 minutos.\n(O GitHub guarda o histórico, então dá para recuperar depois.)`)) return;
+  b.disabled = true; b.textContent = "Excluindo…";
+  try {
+    const caminho = "materiais/" + t.arquivo;
+    const atual = await apiGitHub("GET", caminhoApi(caminho));
+    if (!atual) throw new Error("a foto não foi encontrada no GitHub (talvez já tenha sido apagada).");
+    await apiGitHub("DELETE", caminhoApi(caminho), { message: `Excluir material: ${t.nome}`, sha: atual.sha });
+    CFG.materiais.splice(CFG.materiais.indexOf(t), 1);
+    const substituto = CFG.materiais[0];
+    for (const cfg of partesCom(t)) definirTecido(cfg, substituto);
+    if (estado.tecidoSel === t) estado.tecidoSel = null;
+    admin.aberto = null;
+    novo.aviso = `✔ “${esc(t.nome)}” foi excluído. Saindo do site para os clientes (1 a 2 minutos)…`;
+    desenharCatalogo(); atualizarListaPartes(); desenharAdminMateriais();
+    acompanharPublicacao((lista) => !lista.some((m) => m.id === t.id), (ok) => {
+      novo.aviso = ok ? `✔ “${esc(t.nome)}” já saiu do site.` : `A exclusão de “${esc(t.nome)}” está demorando para publicar. Confira a aba Actions do GitHub.`;
+      desenharAdminMateriais();
+    });
+  } catch (e) {
+    b.disabled = false; b.textContent = "Excluir do site";
+    alert(e.status === 401 ? "O token venceu ou foi apagado. Desconecte e conecte de novo." : "Não consegui excluir: " + e.message);
+  }
 }
 
 function formularioMaterial(t, i) {
@@ -740,6 +963,13 @@ function formularioMaterial(t, i) {
     }, "perigo"),
   );
   if (!PASTA) f.append(acoes);
+  else if (gh.token && t.arquivo) {
+    const linha = document.createElement("div");
+    linha.className = "linha-botoes";
+    const b = botao("Excluir do site", () => excluirDoSite(t, b), "perigo");
+    linha.append(b);
+    f.append(linha);
+  }
   return f;
 }
 function mover(i, d) {
@@ -893,8 +1123,33 @@ function desenharAdminSalvar() {
   $("aviso-alterado").hidden = !alterado;
   if (painel.hidden || admin.aba !== "salvar") return;
   const s = painel.querySelector('[data-aba="salvar"].admin-secao');
+  if (PASTA && gh.token) {
+    s.innerHTML = `
+      <p class="${alterado ? "alerta" : "dica"}">${alterado ? "Há mudanças ainda não salvas." : "Nenhuma mudança desde o último salvamento."}</p>
+      <p class="dica">Grava no site a combinação inicial, as partes, as divisões e os ajustes dos materiais. Os clientes veem a mudança em 1 a 2 minutos.</p>`;
+    const msg = document.createElement("p");
+    msg.className = "dica";
+    const b = botao("Salvar no site", async () => {
+      b.disabled = true; b.textContent = "Salvando…";
+      try {
+        const nova = configuracaoDoSite();
+        await mudarConfiguracaoRemota((c) => { for (const k of Object.keys(c)) delete c[k]; Object.assign(c, nova); }, "Configuração atualizada pela administração do site");
+        alterado = false;
+        desenharAdminSalvar();
+        painel.querySelector('[data-aba="salvar"].admin-secao').insertAdjacentHTML("beforeend", `<p class="dica aviso-publicacao">✔ Salvo. O site é atualizado para os clientes em 1 a 2 minutos.</p>`);
+      } catch (e) {
+        b.disabled = false; b.textContent = "Salvar no site";
+        msg.className = "alerta"; msg.textContent = e.status === 401 ? "O token venceu ou foi apagado. Conecte de novo na aba Materiais." : "Não consegui salvar: " + e.message;
+      }
+    }, "");
+    s.append(b, msg);
+    s.insertAdjacentHTML("beforeend", `<p class="dica">Também dá para <a href="#" id="baixar-config">baixar o configuracao.json</a> e enviar pelo GitHub.</p>`);
+    s.querySelector("#baixar-config").onclick = (e) => { e.preventDefault(); baixarConfiguracao(); };
+    return;
+  }
   if (PASTA) {
     s.innerHTML = `
+      <p class="dica">Conecte ao GitHub na aba <b>Materiais</b> para salvar direto no site. Ou siga os passos abaixo.</p>
       <p class="${alterado ? "alerta" : "dica"}">${alterado ? "Há mudanças ainda não salvas." : "Nenhuma mudança desde o último salvamento."}</p>
       <p class="dica">Combinação inicial, partes, divisões e ajustes dos materiais ficam no arquivo <b>configuracao.json</b> do GitHub.</p>
       <ol class="dica passos"><li>Clique em “Baixar configuracao.json”.</li><li>No GitHub, abra o repositório → <b>Add file</b> → <b>Upload files</b>, arraste o arquivo baixado e clique em <b>Commit changes</b> (ele substitui o antigo).</li><li>Em 1 a 2 minutos o site é atualizado.</li></ol>`;
