@@ -325,6 +325,8 @@ export function bancoTraseiroGLB(dados, mats, div = {}) {
     ],
     filtroPeca: (p) => p.max[2] <= -48,
     classificar: ({ p, n, c, azul }) => {
+      // fileiras de tirinhas finas sobre o tecido (relevo "espinha de peixe" das costuras): ficam de fora
+      if (p.n <= 12) return null;
       if (p.min[1] >= 94 && p.max[1] > 108) return "encosto_cabeca";
       if (p.larg < 5 && p.min[1] > 88 && p.max[1] < 108) return "metal";
       if (ehDecoracao(p)) return ehAssento(p) ? "assento_centro=" : "encosto_centro=";
