@@ -160,7 +160,7 @@ h3 { font-size: 15px; }
 .categorias button.ativa { background: var(--destaque); color: var(--sobre-destaque); border-color: var(--destaque); font-weight: 600; }
 .grade-tecidos { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; }
 .tecido { border: 2px solid transparent; border-radius: 8px; padding: 0; background: none; cursor: pointer; text-align: left; color: var(--texto); font: inherit; }
-.tecido .amostra { aspect-ratio: 1; border-radius: 6px; background: var(--borda) center/cover; border: 1px solid var(--borda); }
+.tecido .amostra { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; background: var(--borda); border: 1px solid var(--borda); }
 .tecido .rotulo { font-size: 11.5px; line-height: 1.25; padding: 4px 2px 2px; }
 .tecido .rotulo small { display: block; color: var(--texto-2); }
 .tecido.sel { border-color: var(--destaque); }

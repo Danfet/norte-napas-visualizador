@@ -5,8 +5,8 @@
     * o nome do arquivo (sem a extensão) vira o nome do material;
     * a subpasta vira a categoria (ex.: materiais/Couro/Couro liso preto.jpg → categoria "Couro").
       Fotos soltas direto em materiais/ entram na categoria "Outros".
-- Reduz cada foto para no máximo 1024 px (JPEG) para o site carregar rápido e
-  gera materiais.json com a lista.
+- Reduz cada foto para no máximo 1024 px (JPEG) para o site carregar rápido, gera uma
+  miniatura de 256 px para a lista de materiais e grava materiais.json com a lista.
 
 O GitHub roda este script sozinho a cada mudança (veja .github/workflows/publicar.yml).
 Para testar no computador:  python ferramentas/montar_site.py  (precisa do Pillow: pip install pillow)
@@ -20,6 +20,7 @@ SAIDA = Path(sys.argv[1]) if len(sys.argv) > 1 else RAIZ / "_site"
 EXTENSOES = {".jpg", ".jpeg", ".png", ".webp"}
 ORDEM_CATEGORIAS = ["Couro", "Perfurado", "Matelassê", "Suede", "Tecido", "Courvin"]
 LADO_MAX = 1024
+LADO_MINI = 256
 
 
 def sem_acento(texto):
@@ -44,7 +45,7 @@ def main():
 
     pasta = RAIZ / "materiais"
     destino = SAIDA / "materiais"
-    destino.mkdir(parents=True, exist_ok=True)
+    (destino / "mini").mkdir(parents=True, exist_ok=True)
     fotos = sorted(p for p in pasta.rglob("*") if p.is_file() and p.suffix.lower() in EXTENSOES and not p.name.startswith("."))
 
     materiais, usados, avisos = [], set(), []
@@ -70,10 +71,12 @@ def main():
                 dados = im.tobytes()
                 arquivo = f"{ident}-{hashlib.sha1(dados).hexdigest()[:8]}.jpg"
                 im.save(destino / arquivo, "JPEG", quality=85, optimize=True, progressive=True)
+                im.thumbnail((LADO_MINI, LADO_MINI), Image.LANCZOS)
+                im.save(destino / "mini" / arquivo, "JPEG", quality=80, optimize=True)
         except Exception as e:  # foto corrompida ou formato estranho: pula e avisa
             avisos.append(f"Não consegui abrir {rel}: {e}")
             continue
-        materiais.append({"id": ident, "nome": nome, "categoria": categoria, "imagem": f"materiais/{arquivo}", "arquivo": rel.as_posix()})
+        materiais.append({"id": ident, "nome": nome, "categoria": categoria, "imagem": f"materiais/{arquivo}", "miniatura": f"materiais/mini/{arquivo}", "arquivo": rel.as_posix()})
 
     pos = {c: i for i, c in enumerate(ORDEM_CATEGORIAS)}
     materiais.sort(key=lambda m: (pos.get(m["categoria"], len(pos)), chave_ordem(m["categoria"]), chave_ordem(m["nome"])))

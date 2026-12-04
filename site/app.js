@@ -220,7 +220,9 @@ const dona = (id) => {
 // ---------- Cena ----------
 const area = $("area-3d");
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
+// celular/tablet: menos pixels e sombra menor (pesa bem menos e quase não muda a imagem)
+const LEVE = matchMedia("(pointer: coarse)").matches || (navigator.hardwareConcurrency || 8) <= 4;
+renderer.setPixelRatio(Math.min(LEVE ? 1.5 : 2, window.devicePixelRatio));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
@@ -242,7 +244,7 @@ controles.autoRotateSpeed = 1.2;
 const sol = new THREE.DirectionalLight(0xffffff, 1.6);
 sol.position.set(120, 260, 180);
 sol.castShadow = true;
-sol.shadow.mapSize.set(2048, 2048);
+sol.shadow.mapSize.setScalar(LEVE ? 1024 : 2048);
 Object.assign(sol.shadow.camera, { left: -150, right: 150, top: 150, bottom: -150, near: 10, far: 700 });
 sol.shadow.bias = -0.0004;
 sol.shadow.radius = 4;
@@ -346,23 +348,27 @@ async function texturasDe(t) {
 
 // Gera um mapa de relevo (normal map) a partir dos claros/escuros da amostra
 function mapaNormal(img) {
-  const w = Math.min(1024, img.naturalWidth || img.width), h = Math.round(w * (img.naturalHeight || img.height) / (img.naturalWidth || img.width));
+  const W0 = img.naturalWidth || img.width, H0 = img.naturalHeight || img.height;
+  const w = Math.min(512, W0), h = Math.max(1, Math.round(w * H0 / W0));
   const c = document.createElement("canvas");
   c.width = w; c.height = h;
   const cx = c.getContext("2d", { willReadFrequently: true });
   cx.drawImage(img, 0, 0, w, h);
-  const d = cx.getImageData(0, 0, w, h);
+  const d = cx.getImageData(0, 0, w, h), px = d.data;
   const alt = new Float32Array(w * h);
-  for (let i = 0; i < w * h; i++) alt[i] = (0.299 * d.data[i * 4] + 0.587 * d.data[i * 4 + 1] + 0.114 * d.data[i * 4 + 2]) / 255;
-  const at = (x, y) => alt[((y + h) % h) * w + ((x + w) % w)];
-  const forca = 2.5;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const dx = (at(x + 1, y - 1) + 2 * at(x + 1, y) + at(x + 1, y + 1)) - (at(x - 1, y - 1) + 2 * at(x - 1, y) + at(x - 1, y + 1));
-    const dy = (at(x - 1, y + 1) + 2 * at(x, y + 1) + at(x + 1, y + 1)) - (at(x - 1, y - 1) + 2 * at(x, y - 1) + at(x + 1, y - 1));
-    let nx = -dx * forca, ny = dy * forca, nz = 1;
-    const l = Math.hypot(nx, ny, nz);
-    const o = (y * w + x) * 4;
-    d.data[o] = (nx / l * 0.5 + 0.5) * 255; d.data[o + 1] = (ny / l * 0.5 + 0.5) * 255; d.data[o + 2] = (nz / l * 0.5 + 0.5) * 255; d.data[o + 3] = 255;
+  for (let i = 0; i < w * h; i++) alt[i] = (0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2]) / 255;
+  // amostra reduzida: o desnível por pixel cresce; compensa em parte para o relevo ficar parecido
+  const forca = 2.5 * Math.sqrt(w / Math.min(1024, W0));
+  for (let y = 0; y < h; y++) {
+    const ya = ((y - 1 + h) % h) * w, yb = y * w, yc = ((y + 1) % h) * w;
+    for (let x = 0; x < w; x++) {
+      const xa = (x - 1 + w) % w, xc = (x + 1) % w;
+      const dx = (alt[ya + xc] + 2 * alt[yb + xc] + alt[yc + xc]) - (alt[ya + xa] + 2 * alt[yb + xa] + alt[yc + xa]);
+      const dy = (alt[yc + xa] + 2 * alt[yc + x] + alt[yc + xc]) - (alt[ya + xa] + 2 * alt[ya + x] + alt[ya + xc]);
+      const nx = -dx * forca, ny = dy * forca, l = Math.hypot(nx, ny, 1);
+      const o = (yb + x) * 4;
+      px[o] = (nx / l * 0.5 + 0.5) * 255; px[o + 1] = (ny / l * 0.5 + 0.5) * 255; px[o + 2] = (1 / l * 0.5 + 0.5) * 255; px[o + 3] = 255;
+    }
   }
   cx.putImageData(d, 0, 0);
   const tex = new THREE.CanvasTexture(c);
@@ -480,9 +486,14 @@ renderer.domElement.addEventListener("pointerup", (e) => {
   const id = parteSob(e);
   if (id) selecionar(id);
 });
+// cursor de "clicável" sobre o banco: no máximo ~12 testes por segundo (cada teste percorre o modelo todo)
+let ultimoTeste = 0, testeAgendado = null;
 renderer.domElement.addEventListener("pointermove", (e) => {
-  if (e.buttons) return;
-  renderer.domElement.style.cursor = parteSob(e) ? "pointer" : "grab";
+  if (e.buttons || e.pointerType !== "mouse") return;
+  clearTimeout(testeAgendado);
+  const testar = () => { ultimoTeste = performance.now(); renderer.domElement.style.cursor = parteSob(e) ? "pointer" : "grab"; };
+  const falta = 80 - (performance.now() - ultimoTeste);
+  if (falta <= 0) testar(); else testeAgendado = setTimeout(testar, falta);
 });
 
 // ---------- Interface ----------
@@ -498,7 +509,7 @@ function atualizarListaPartes() {
     if (id === estado.sel) li.className = "sel";
     li.innerHTML = `<span class="cor" style="background:${TIPOS[id].cor}"></span>
       <span class="info"><div class="nome">${esc(nomeParte(id))}</div><div class="mat">${cfg.tecido ? esc(cfg.tecido.nome) : "—"}</div></span>
-      <span class="mini" style="${cfg.tecido ? `background-image:url('${cfg.tecido.imagem}')` : ""}"></span>`;
+      <span class="mini" style="${cfg.tecido ? `background-image:url('${cfg.tecido.miniatura || cfg.tecido.imagem}')` : ""}"></span>`;
     li.onclick = () => selecionar(id);
     ul.appendChild(li);
   }
@@ -584,7 +595,7 @@ function desenharCatalogo() {
     const b = document.createElement("button");
     b.className = "tecido" + (t === estado.tecidoSel ? " sel" : "");
     b.title = [t.nome, t.codigo].filter(Boolean).join(" · ");
-    b.innerHTML = `<div class="amostra" style="background-image:url('${t.imagem}')"></div><div class="rotulo">${esc(t.nome)}${t.codigo ? `<small>${esc(t.codigo)}</small>` : ""}</div>`;
+    b.innerHTML = `<img class="amostra" alt="" loading="lazy" decoding="async" src="${esc(t.miniatura || t.imagem)}"><div class="rotulo">${esc(t.nome)}${t.codigo ? `<small>${esc(t.codigo)}</small>` : ""}</div>`;
     b.onclick = () => escolherTecido(t);
     grade.appendChild(b);
   }
@@ -768,7 +779,7 @@ function desenharAdminMateriais() {
     li.className = "mat-item" + (admin.aberto === t.id ? " aberto" : "");
     const cab = document.createElement("div");
     cab.className = "mat-cab";
-    cab.innerHTML = `<span class="mini" style="background-image:url('${t.imagem}')"></span><span class="info"><b>${esc(t.nome)}</b><small>${esc([t.categoria, t.codigo].filter(Boolean).join(" · "))}</small></span><span class="seta">${admin.aberto === t.id ? "▴" : "▾"}</span>`;
+    cab.innerHTML = `<span class="mini" style="background-image:url('${t.miniatura || t.imagem}')"></span><span class="info"><b>${esc(t.nome)}</b><small>${esc([t.categoria, t.codigo].filter(Boolean).join(" · "))}</small></span><span class="seta">${admin.aberto === t.id ? "▴" : "▾"}</span>`;
     cab.onclick = () => { admin.aberto = admin.aberto === t.id ? null : t.id; desenharAdminMateriais(); };
     li.append(cab);
     if (admin.aberto === t.id) li.append(formularioMaterial(t, i));
@@ -971,6 +982,7 @@ function formularioMaterial(t, i) {
     botao("Trocar foto", () => escolherArquivo("image/*", false, async ([arq]) => {
       if (!arq) return;
       t.imagem = await lerImagem(arq);
+      delete t.miniatura;
       materialMudou(t, { imagem: true });
       desenharAdminMateriais();
     })),
@@ -1194,6 +1206,16 @@ function desenharAdminSalvar() {
 }
 
 // ---------- Laço de desenho ----------
+// Desenha só quando algo muda (arrastar, animação, material carregado...): parado, a cena não gasta
+// processador nem bateria. Um quadro por segundo continua saindo por garantia.
+let renderAte = 0, ultimoRender = 0, sombraDe = null, sombraAte = 0;
+const pedirRender = (ms = 500) => { renderAte = Math.max(renderAte, performance.now() + ms); };
+controles.addEventListener("change", () => pedirRender());
+for (const ev of ["pointerdown", "pointerup", "wheel", "keydown", "input", "change", "click"]) window.addEventListener(ev, () => pedirRender(), true);
+THREE.DefaultLoadingManager.onProgress = () => pedirRender(800);
+new ResizeObserver(() => pedirRender()).observe(area);
+renderer.shadowMap.autoUpdate = false; // a sombra só muda quando muda o banco
+
 function animar(agora) {
   requestAnimationFrame(animar);
   if (animCam) {
@@ -1202,14 +1224,20 @@ function animar(agora) {
     controles.target.lerpVectors(animCam.alvoDe, animCam.alvoPara, e);
     if (k >= 1) animCam = null;
   }
+  const piscando = destaque && agora - destaque.t0 < 1300;
+  const mexeu = controles.update();
+  if (!(animCam || piscando || mexeu || controles.autoRotate || agora < renderAte || agora - ultimoRender > 1000)) return;
+  ultimoRender = agora;
   // pisca suavemente a parte recém-selecionada
   for (const m of Object.values(estado.modelos)) for (const cfg of Object.values(m.partes)) cfg.material.emissive.setScalar(0);
-  if (destaque && !estado.areas) {
+  if (piscando && !estado.areas) {
     const dt = (agora - destaque.t0) / 1000;
     const cfg = modeloAtual()?.partes[destaque.id];
     if (dt < 1.2 && cfg) cfg.material.emissive.set(TIPOS[destaque.id].cor).multiplyScalar(0.35 * Math.sin(dt / 1.2 * Math.PI * 2) ** 2);
   }
-  controles.update();
+  const raiz = modeloAtual()?.raiz;
+  if (raiz !== sombraDe) { sombraDe = raiz; sombraAte = agora + 1500; }
+  if (agora < sombraAte) renderer.shadowMap.needsUpdate = true;
   renderer.render(cena, camera);
 }
 
